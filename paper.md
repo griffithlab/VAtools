@@ -29,9 +29,9 @@ authors:
     orcid: 0000-0002-6388-446X
     affiliation: "1, 2" 
 affiliations:
- - name: Washington University in St Louis, MO, USA
+ - name: Washington University in St. Louis, MO, United States of America
    index: 1
- - name: Siteman Cancer Center, St Louis, MO, USA
+ - name: Siteman Cancer Center, St. Louis, MO, United States of America
    index: 2
 date: 4 July 2026
 bibliography: paper.bib
@@ -39,11 +39,11 @@ bibliography: paper.bib
 
 # Summary
 
-VAtools (VCF Annotation Tools) is a package designed to ease manipulation of genomic data stored in the common VCF format, so that annotations can be added or extracted in a user-friendly manner.
+VAtools (VCF Annotation Tools) is a package designed to ease manipulation of genomic data stored in the common Variant Call Format (VCF), so that annotations can be added or extracted in a user-friendly manner.
 
 # Statement of need
 
-The VCF format is the de facto standard for reporting and sharing genomic variant data, but it exists within an ecosystem of bioinformatics tools that output a wide array of often ill-defined formats. Genomics researchers frequently need to add such results from genomics assays or databases to a VCF file, both to store it in a structured manner and to simplify downstream analyses. Doing so with existing toolchains generally requires complex multi-step machinations. We built VAtools to simplify some of the most common operations.
+The VCF format is the de facto standard for reporting and sharing genomic variant data, but it exists within an ecosystem of bioinformatics tools that output a wide array of often ill-defined formats. Genomics researchers frequently need to add such results from genomics assays or databases to a VCF file, both to store them in a structured manner and to simplify downstream analyses. Doing so with existing toolchains generally requires complex multi-step machinations. We built VAtools to simplify some of the most common operations.
 
 # State of the field
 
@@ -55,11 +55,11 @@ VAtools is not intended to be a replacement for any of these tools, but was inst
 
 # Software design
 
-VAtools is a Python-based command-line tool that was built with ease of use and modularity as the primary goals. VAtools was motivated by our own difficulty in preparing inputs for variant analyses, and provides tools that simplify a variety of common annotation tasks. Some are designed specifically around common genomic programs: `vcf-readcount-annotator` adds detailed metrics from bam-readcount, while `vcf-expression-annotator` can link variants to specific gene or transcript expression information from kallisto or StringTie, among others [@Khanna2022; @Bray2016-fg; @Pertea2015-ka]. In addition, the package provides more general tools that can take arbitrary data with genomic coordinates and incorporate them into a VCF using `vcf-info-annotator` (e.g. dbSNP allele frequencies or ClinVar pathogenicity classifications). It also includes utilities for extracting variant effect annotation data from VCFs into tabular format via `vep-annotation-reporter`, fixing common issues with malformed VCFs with `vcf-genotype-annotator`, and for sanity checking of results with `ref-transcript-mismatch-reporter`. 
+VAtools is a Python-based command-line tool that was built with ease of use and modularity as the primary goals. VAtools was motivated by our own difficulty in preparing inputs for variant analyses, and provides tools that simplify a variety of common annotation tasks. Some are designed specifically around common genomic programs: `vcf-readcount-annotator` adds detailed metrics from bam-readcount, while `vcf-expression-annotator` can link variants to specific gene or transcript expression information from kallisto or StringTie, among others [@Khanna2022; @Bray2016-fg; @Pertea2015-ka]. In addition, the package provides more general tools that can take arbitrary data with genomic coordinates and incorporate them into a VCF using `vcf-info-annotator` (e.g. dbSNP allele frequencies or ClinVar pathogenicity classifications). It also includes utilities for extracting Variant Effect Predictor (VEP) annotation data from VCFs into tabular format via `vep-annotation-reporter`, fixing common issues with malformed VCFs with `vcf-genotype-annotator`, and for sanity checking of results with `ref-transcript-mismatch-reporter`. 
 
-Creating this set of tools that are installable with a single call to `pip` fits well with the paradigms of genomic analysis, which favors rapid installation and the ability to prototype and iterate via the command line. These prototypes often mature into more complex genomic pipelines, for which modularity and containerization are critical. Distributing via pip and Bioconda enables easy installation and version management, as well as containerization that is essential to modern bioinformatics workflow engines like Toil, Cromwell, or Nextflow [@Vivian2017-bo; @Voss2017-za; @Di-Tommaso2017-nx]. VAtools is available for Linux and macOS; Windows users will need to use the provided Docker image or Windows Subsystem for Linux.
+Creating this set of tools that are installable with a single call to `pip` fits well with the paradigms of genomic analysis, which favor rapid installation and the ability to prototype and iterate via the command line. These prototypes often mature into more complex genomic pipelines, for which modularity and containerization are critical. Distributing via pip and Bioconda enables easy installation and version management, as well as containerization that is essential to modern bioinformatics workflow engines like Toil, Cromwell, or Nextflow [@Vivian2017-bo; @Voss2017-za; @Di-Tommaso2017-nx]. VAtools is available for Linux and macOS; Windows users will need to use the provided Docker image or Windows Subsystem for Linux.
 
-VAtools was built on top of the `VCFPy` library, selected over two alternatives in part because of its intuitive syntax that eases development and code review. PyVCF (or its new PyVCF3 fork) was not used because it lacks convenient accessors for modifying VCF headers and per-sample genotype fields. Another alternative, pysam, has faster I/O, but requires strict checking of `##contig` lines in the header. As many genomic pipelines do not produce such fields, we ultimately determined that using pysam would limit the reach of this tool. Though not built on the fastest library, VAtools is nonetheless performant, annotating 1 million records with vcf-info-annotator in 47.8 seconds on a Macbook Pro M2 with 16GB of RAM and using Python 3.14.0. Further optimizations are possible, but unnecessary for the typical use case of this tool, which operates on the scale of individual exomes (thousands of variants) to whole genomes (~3 million variants).
+VAtools was built on top of the `VCFPy` library, selected over two alternatives in part because of its intuitive syntax that eases development and code review. PyVCF (or its new PyVCF3 fork) was not used because it lacks convenient accessors for modifying VCF headers and per-sample genotype fields. Another alternative, pysam, has faster I/O, but requires strict checking of `##contig` lines in the header. As many genomic pipelines do not produce such fields, we ultimately determined that using pysam would limit the reach of this tool. Though not built on the fastest library, VAtools is nonetheless performant, annotating 1 million records with vcf-info-annotator in 47.8 seconds on a MacBook Pro M2 with 16GB of RAM and using Python 3.14.0. Further optimizations are possible, but unnecessary for the typical use case of this tool, which operates on the scale of individual exomes (thousands of variants) to whole genomes (~3 million variants).
 
 # Research impact statement
 
@@ -71,10 +71,10 @@ We expect that VAtools will continue to be generally useful to the genomics comm
 
 # AI usage disclosure
 
-No AI was used in the first ~8 years of VAtools development, but starting in 2026, we have used Claude Sonnet 4.6 for occasional assistance in adding new features or refactoring. All code (whether generated by humans or AI) has undergone rigorous code review by the authors of the package and each change must pass a comprehensive test suite integrated into the repository. No AI was used in the writing of this paper.
+No AI was used in the first ~8 years of VAtools development, but starting in 2026, we have used Claude Sonnet 4.6 for occasional assistance in adding new features or refactoring. All code (whether generated by humans or AI) has undergone rigorous code review by the authors of the package, and each change must pass a comprehensive test suite integrated into the repository. No AI was used in the writing of this paper.
 
 # Acknowledgements
 
-MG was supported by the National Human Genome Research Institute (NHGRI) of the National Institutes of Health (NIH) under Award Number R00HG007940. SK, MG, and OLG were supported by the NIH National Cancer Institute (NCI) under Award Numbers U01CA209936, U01CA231844, U24CA237719, U24CA275783, U24CA305456, and R01CA301054. SK, MG, and OLG were supported by NIH National Center for Advancing Translational Sciences (NCATS) under Award Number UL1TR002345. MG was supported by the V Foundation for Cancer Research under Award Number V2018-007. MG and SK were supported by a gift from the Goldberg Family Foundation. MG, OLG, SK, and CAM were supported by the NCI under Award Number U01CA248235. SK was supported by the NCI under Award Number R50CA305826. CAM was supported by the NCI under Award Number R50CA211782.
+MG was supported by the National Human Genome Research Institute (NHGRI) of the National Institutes of Health (NIH) under Award Number R00HG007940. SK, MG, and OLG were supported by the NIH National Cancer Institute (NCI) under Award Numbers U01CA209936, U01CA231844, U24CA237719, U24CA275783, U24CA305456, and R01CA301054. SK, MG, and OLG were supported by the NIH National Center for Advancing Translational Sciences (NCATS) under Award Number UL1TR002345. MG was supported by the V Foundation for Cancer Research under Award Number V2018-007. MG and SK were supported by a gift from the Goldberg Family Foundation. MG, OLG, SK, and CAM were supported by the NCI under Award Number U01CA248235. SK was supported by the NCI under Award Number R50CA305826. CAM was supported by the NCI under Award Number R50CA211782.
 
 # References
