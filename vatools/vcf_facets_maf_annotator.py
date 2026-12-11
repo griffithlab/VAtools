@@ -1,4 +1,8 @@
-"""Add allele-specific FACETS annotations from a vcf2maf MAF to VCF INFO."""
+"""Add allele-specific FACETS annotations from a vcf2maf MAF to VCF INFO.
+
+The default column mappings assume the input MAF was annotated by
+`annotate-maf-wrapper.R` from the `mskcc/facets-suite:2.0.9` Docker image.
+"""
 import argparse
 import csv
 import math
@@ -42,10 +46,13 @@ def normalize_chromosome(chrom):
 
 
 def vcf_to_maf_key(chrom, pos, ref, alt):
-    """Reproduce vcf2maf 1.6.22 prefix removal and insertion coordinates.
+    """Build a lookup key using vcf2maf 1.6.22 allele and coordinate rules.
 
-    Keep the original VCF position as well as the MAF representation. This is
-    intentionally not reference-based left alignment or coordinate-only matching.
+    Mirror the small-variant conversion performed by `perl /opt/vcf2maf.pl`
+    in the `myhoang04/vcf2maf:1.6.22` Docker image. Keep the original VCF
+    position (`vcf_pos`), trim shared leading bases, and use the MAF insertion
+    start coordinate and `-` for empty alleles. Matching uses the original
+    VCF allele representation, so pass the same POS, REF, and ALT to both tools.
     """
     ref, alt = ref.upper(), alt.upper()
     if not re.fullmatch('[ACGTN]+', ref) or not re.fullmatch('[ACGTN]+', alt) or ref == alt:
