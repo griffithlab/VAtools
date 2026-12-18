@@ -25,7 +25,9 @@ A general-purpose tool that will add data from a tab-delimited file into VCF INF
 
 **[vcf-facets-maf-annotator](vatools/vcf_facets_maf_annotator.py)**
 
-A tool that adds FACETS copy-number, tumor purity, cancer-cell fraction (CCF), and clonality annotations from a MAF file to VCF INFO fields. Matches variants by position and alleles, including insertions and deletions.
+A tool that adds FACETS copy-number, tumor purity, cancer-cell fraction (CCF), and clonality annotations from a MAF file to the selected tumor's VCF FORMAT fields. Matches variants by position and alleles, including insertions and deletions, and writes values in ALT order.
+
+Use `--overwrite` to update existing annotations for alleles with a new MAF value. Add `--clear-existing` to clear the selected tumor's existing values for the mapped fields on every record before annotation.
 
 **[vcf-genotype-annotator](https://vatools.readthedocs.io/en/latest/vcf_genotype_annotator.html)**
 

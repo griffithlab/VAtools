@@ -1,4 +1,4 @@
-"""Add allele-specific FACETS annotations from a vcf2maf MAF to VCF INFO.
+"""Add allele-specific FACETS annotations to one tumor's VCF FORMAT fields.
 
 The default column mappings assume the input MAF was annotated by
 `annotate-maf-wrapper.R` from the `mskcc/facets-suite:2.0.9` Docker image.
@@ -73,8 +73,8 @@ def annotation_value(value, kind):
     if isinstance(value, float) and not math.isfinite(value):
         return None
     if kind in ('String', 'Character'):
-        if re.search(r'[\s;,=]', value):
-            raise ValueError('String annotations cannot contain whitespace, semicolons, commas or equals signs')
+        if re.search(r'[\s:;,=]', value):
+            raise ValueError('String annotations cannot contain whitespace, colons, semicolons, commas or equals signs')
         if kind == 'Character' and len(value) != 1:
             raise ValueError('Character annotations must have length 1')
     return value
@@ -134,10 +134,13 @@ def define_parser():
     parser.add_argument('-o', '--output-vcf', help='Output path; default: <input>.facets.vcf[.gz]')
     parser.add_argument('-s', '--tumor-sample-name', help='Select a MAF tumor; otherwise require exactly one')
     parser.add_argument('-m', '--column-mappings', type=column_mappings_type(),
-                        help='Override the 22 FACETS mappings with source_col:info_field:type:description'
+                        help='Override the 22 FACETS mappings with source_col:format_field:type:description'
                              '[:source[:version]],...; Flag is not supported for per-ALT fields')
     parser.add_argument('-w', '--overwrite', action='store_true',
-                        help='Replace mapped INFO headers and clear their old values on ALL records')
+                        help='Reuse compatible FORMAT fields and replace values supplied by the MAF for the selected tumor')
+    parser.add_argument('--clear-existing', action='store_true',
+                        help='Clear mapped FORMAT values for the selected tumor on every record before annotation. '
+                             'Requires --overwrite.')
     parser.add_argument('--require-all-maf-matched', action='store_true',
                         help='Fail without publishing output if any selected MAF row has no VCF allele match')
     return parser
@@ -146,10 +149,14 @@ def define_parser():
 def main(args_input=None):
     parser = define_parser()
     args = parser.parse_args(args_input)
+    if args.clear_existing and not args.overwrite:
+        parser.error('--clear-existing requires --overwrite')
     mappings = args.column_mappings if args.column_mappings is not None else facets_mappings()
     ids = [m['info_field'] for m in mappings]
     if len(ids) != len(set(ids)) or any(not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', name) for name in ids):
-        parser.error('Mapped INFO IDs must be valid and unique')
+        parser.error('Mapped FORMAT IDs must be valid and unique')
+    if {'GT', 'FT'} & set(ids):
+        parser.error('GT and FT are reserved for genotypes and sample filters')
     if any(m['type'] == 'Flag' for m in mappings):
         parser.error('Flag cannot represent per-ALT values (Number=A)')
     output = args.output_vcf
@@ -168,21 +175,25 @@ def main(args_input=None):
             if sample not in reader.header.samples.names:
                 raise ValueError('MAF tumor {} is not a sample in the VCF'.format(sample))
             header = reader.header.copy()
-            conflicts = set(ids) & set(header.info_ids())
+            conflicts = set(ids) & set(header.format_ids())
             if conflicts and not args.overwrite:
-                raise ValueError('INFO fields already exist: {}; use --overwrite to replace them'.format(', '.join(sorted(conflicts))))
-            if conflicts:
-                header.lines = [line for line in header.lines
-                                if not (line.key == 'INFO' and line.mapping['ID'] in conflicts)]
-                header._indices = header._build_indices()
+                raise ValueError('FORMAT fields already exist: {}; use --overwrite to replace values for the selected tumor'
+                                 .format(', '.join(sorted(conflicts))))
             for mapping in mappings:
-                info = dict(ID=mapping['info_field'], Number='A', Type=mapping['type'],
-                            Description=mapping['description'] + ' (tumor: ' + sample + ')')
+                field = mapping['info_field']
+                kind = mapping['type']
+                if field in conflicts:
+                    existing = header.get_format_field_info(field)
+                    if existing.number != 'A' or existing.type != kind:
+                        raise ValueError('Existing FORMAT field {} must have Number=A and Type={}'
+                                         .format(field, kind))
+                    continue
+                definition = dict(ID=field, Number='A', Type=kind, Description=mapping['description'])
                 if mapping['source']:
-                    info['Source'] = mapping['source']
+                    definition['Source'] = mapping['source']
                 if mapping['version']:
-                    info['Version'] = mapping['version']
-                header.add_info_line(info)
+                    definition['Version'] = mapping['version']
+                header.add_format_line(definition)
             suffix = '.vcf.gz' if output.endswith('.gz') else '.vcf'
             fd, temporary = tempfile.mkstemp(prefix='.vcf-maf-', suffix=suffix,
                                               dir=Path(output).resolve().parent)
@@ -205,12 +216,23 @@ def main(args_input=None):
                         rows.append(row)
                     if any(row is not None for row in rows):
                         counts['matched_records'] += 1
+                    tumor_call = record.call_for_sample[sample]
                     for field in ids:
-                        if args.overwrite:
-                            record.INFO.pop(field, None)
+                        if args.clear_existing and field in conflicts:
+                            tumor_call.data.pop(field, None)
                         annotations = [row[field] if row is not None else None for row in rows]
-                        if any(value is not None for value in annotations):
-                            record.INFO[field] = annotations
+                        if not any(value is not None for value in annotations):
+                            continue
+                        if field in conflicts:
+                            previous = tumor_call.data.get(field, [])
+                            for index, value in enumerate(previous[:len(annotations)]):
+                                if annotations[index] is None:
+                                    annotations[index] = value
+                        if record.FORMAT == ['.']:
+                            record.FORMAT.clear()
+                        if field not in record.FORMAT:
+                            record.FORMAT.append(field)
+                        tumor_call.data[field] = annotations
                     write_record(record, writer)
         counts['unmatched_maf_rows'] = len(values) - len(matched)
         if args.require_all_maf_matched and counts['unmatched_maf_rows']:

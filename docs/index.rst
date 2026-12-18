@@ -28,6 +28,10 @@ VAtools (VCF Annotation Tools) is a python package for easy manipulation of geno
     Supports mapping multiple TSV columns to multiple INFO fields in a single
     pass.
 
+:doc:`vcf-facets-maf-annotator <vcf_facets_maf_annotator>`
+    Adds FACETS copy number, tumor purity, cancer-cell fraction (CCF), and
+    clonality from a MAF to the selected tumor's VCF FORMAT fields.
+
 :doc:`vcf-genotype-annotator <vcf_genotype_annotator>`
     A tool to add a new sample to an existing VCF file or fill in the GT field
     for an existing sample in a VCF. Fills a need for genotype manipulation in
@@ -53,6 +57,7 @@ VAtools is released under an MIT License to enable broad reuse
    vcf_readcount_annotator
    vcf_expression_annotator
    vcf_info_annotator
+   vcf_facets_maf_annotator
    vcf_genotype_annotator
    vep_annotation_reporter
    ref_transcript_mismatch_reporter
